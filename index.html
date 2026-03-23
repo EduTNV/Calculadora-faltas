@@ -1,24 +1,102 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Minhas Faltas">
+    
     <title>Calculadora de Faltas</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; max-width: 900px; margin: 40px auto; padding: 20px; }
-        h1 { text-align: center; color: #2c3e50; }
-        table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden; }
-        th, td { padding: 15px; text-align: center; border-bottom: 1px solid #ddd; }
-        th { background-color: #2c3e50; color: #fff; }
-        input[type="number"] { width: 60px; padding: 8px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
-        .danger { color: #e74c3c; font-weight: bold; }
-        .warning { color: #f39c12; font-weight: bold; }
-        .safe { color: #27ae60; font-weight: bold; }
+        :root {
+            --bg-color: #f2f2f7; /* Cor de fundo padrão do iOS */
+            --card-bg: #ffffff;
+            --text-main: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --blue-ios: #007aff;
+            --danger: #ff3b30;
+            --warning: #ff9500;
+            --safe: #34c759;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            max-width: 900px; 
+            margin: 0 auto; 
+            padding: 20px 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1 { text-align: center; color: var(--text-main); font-size: 24px; margin-bottom: 25px; }
+
+        table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        th, td { padding: 16px; text-align: center; border-bottom: 1px solid #e5e5ea; }
+        th { background-color: #f8f8f8; color: var(--text-secondary); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        /* Limpa estilos padrão do Safari no input */
+        input[type="number"] { 
+            -webkit-appearance: none; 
+            -moz-appearance: textfield;
+            appearance: textfield;
+            width: 70px; 
+            padding: 10px; 
+            text-align: center; 
+            border: 1px solid #d1d1d6; 
+            border-radius: 8px; 
+            font-size: 16px; /* 16px é obrigatório para o Safari não dar zoom automático */
+            font-weight: 600;
+            background-color: #f2f2f7;
+            color: var(--blue-ios);
+        }
+        
+        input[type="number"]:focus { outline: none; border-color: var(--blue-ios); background-color: #fff; }
+
+        .danger { color: var(--danger); font-weight: 700; }
+        .warning { color: var(--warning); font-weight: 700; }
+        .safe { color: var(--safe); font-weight: 700; }
+
+        /* --- RESPONSIVIDADE PARA IPHONE (Muda de Tabela para Cards) --- */
+        @media screen and (max-width: 768px) {
+            table { background: transparent; box-shadow: none; }
+            thead { display: none; } /* Esconde o cabeçalho no mobile */
+            tbody tr { 
+                display: block; 
+                background: var(--card-bg); 
+                margin-bottom: 16px; 
+                border-radius: 12px; 
+                padding: 10px 15px; 
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            }
+            td { 
+                display: flex; 
+                justify-content: space-between; 
+                align-items: center; 
+                padding: 12px 0; 
+                border-bottom: 1px solid #f2f2f7; 
+                text-align: right;
+            }
+            td:last-child { border-bottom: none; }
+            
+            /* Usa o atributo data-label injetado via JS para recriar o cabeçalho na lateral */
+            td::before { 
+                content: attr(data-label); 
+                font-weight: 500; 
+                color: var(--text-secondary); 
+                text-align: left; 
+                font-size: 14px;
+            }
+            
+            input[type="number"] { width: 80px; text-align: right; padding-right: 15px; }
+        }
     </style>
 </head>
 <body>
 
-    <h1>Controlo de Faltas</h1>
+    <h1>Controle de Faltas</h1>
     
     <table>
         <thead>
@@ -27,7 +105,7 @@
                 <th>Carga Total</th>
                 <th>Limite (Horas)</th>
                 <th>Limite (Aulas 50m)</th>
-                <th>As Minhas Faltas</th>
+                <th>Minhas Faltas</th>
                 <th>Posso Faltar</th>
             </tr>
         </thead>
@@ -36,78 +114,65 @@
     </table>
 
     <script>
-        // Definição das disciplinas e regras
         const materias = [
             { id: "med_com", nome: "Med e com", carga: 80, faltasHoras: 20 },
             { id: "med_legal", nome: "Med legal", carga: 60, faltasHoras: 15 },
             { id: "pesquisa", nome: "Pesquisa", carga: 60, faltasHoras: 15 },
             { id: "projeto", nome: "Projeto", carga: 60, faltasHoras: 15 },
-            { id: "saude_crianca", nome: "Saúde criança e adolescente", carga: 80, faltasHoras: 20 },
+            { id: "saude_crianca", nome: "Saúde criança", carga: 80, faltasHoras: 20 },
             { id: "saude_mulher", nome: "Saúde da mulher", carga: 80, faltasHoras: 20 },
             { id: "sai", nome: "SAI", carga: 220, faltasHoras: 55 }
         ];
 
-        // Carregar faltas guardadas no LocalStorage ou iniciar um objeto vazio
         let faltasRegistadas = JSON.parse(localStorage.getItem('registoFaltas')) || {};
-
         const tbody = document.getElementById('tabela-materias');
 
         function renderizarTabela() {
             tbody.innerHTML = '';
             
             materias.forEach((materia) => {
-                // Cálculo: transforma as horas de falta permitidas em aulas de 50 minutos
                 const limiteAulas = (materia.faltasHoras * 60) / 50;
-                
-                // Recupera o valor guardado ou define como 0 se não existir
                 const faltasAtuais = faltasRegistadas[materia.id] || 0;
                 const aulasRestantes = limiteAulas - faltasAtuais;
                 
-                // Define a cor do texto consoante o risco
                 let classeEstado = 'safe';
                 if (aulasRestantes <= 3) classeEstado = 'danger';
                 else if (aulasRestantes <= 6) classeEstado = 'warning';
 
                 const tr = document.createElement('tr');
+                /* Os atributos data-label são fundamentais para o visual de "Card" no iPhone funcionar */
                 tr.innerHTML = `
-                    <td><strong>${materia.nome}</strong></td>
-                    <td>${materia.carga}h</td>
-                    <td>${materia.faltasHoras}h</td>
-                    <td>${limiteAulas}</td>
-                    <td>
-                        <input type="number" min="0" max="${limiteAulas}" value="${faltasAtuais}" 
+                    <td data-label="Disciplina"><strong style="color: var(--text-main); font-size: 16px;">${materia.nome}</strong></td>
+                    <td data-label="Carga Total">${materia.carga}h</td>
+                    <td data-label="Limite (Horas)">${materia.faltasHoras}h</td>
+                    <td data-label="Limite (Aulas)">${limiteAulas}</td>
+                    <td data-label="Minhas Faltas">
+                        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="${limiteAulas}" value="${faltasAtuais}" 
                                id="input-${materia.id}" 
                                onchange="atualizarFaltas('${materia.id}', ${limiteAulas})">
                     </td>
-                    <td id="restante-${materia.id}" class="${classeEstado}">${aulasRestantes} aulas</td>
+                    <td data-label="Restantes" id="restante-${materia.id}" class="${classeEstado}">${aulasRestantes} aulas</td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
-        // Função chamada sempre que alteras o valor no input
         function atualizarFaltas(materiaId, limiteAulas) {
             const input = document.getElementById(`input-${materiaId}`);
             let novasFaltas = parseInt(input.value) || 0;
             
-            // Impede que o valor seja negativo
             if (novasFaltas < 0) {
                 novasFaltas = 0;
                 input.value = 0;
             }
 
-            // Atualiza o objeto na memória
             faltasRegistadas[materiaId] = novasFaltas;
-            
-            // Guarda o objeto atualizado no LocalStorage do browser
             localStorage.setItem('registoFaltas', JSON.stringify(faltasRegistadas));
 
-            // Atualiza visualmente o campo de aulas restantes
             const restante = limiteAulas - novasFaltas;
             const tdRestante = document.getElementById(`restante-${materiaId}`);
             tdRestante.innerText = `${restante} aulas`;
             
-            // Atualiza as cores de aviso
             tdRestante.className = '';
             if (restante <= 3) {
                 tdRestante.classList.add('danger');
@@ -118,7 +183,6 @@
             }
         }
 
-        // Inicia a tabela assim que a página carrega
         renderizarTabela();
     </script>
 </body>
