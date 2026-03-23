@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Faltas</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; max-width: 900px; margin: 40px auto; padding: 20px; }
+        h1 { text-align: center; color: #2c3e50; }
+        table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 15px; text-align: center; border-bottom: 1px solid #ddd; }
+        th { background-color: #2c3e50; color: #fff; }
+        input[type="number"] { width: 60px; padding: 8px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        .danger { color: #e74c3c; font-weight: bold; }
+        .warning { color: #f39c12; font-weight: bold; }
+        .safe { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Controlo de Faltas</h1>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Disciplina</th>
+                <th>Carga Total</th>
+                <th>Limite (Horas)</th>
+                <th>Limite (Aulas 50m)</th>
+                <th>As Minhas Faltas</th>
+                <th>Posso Faltar</th>
+            </tr>
+        </thead>
+        <tbody id="tabela-materias">
+            </tbody>
+    </table>
+
+    <script>
+        // Definição das disciplinas e regras
+        const materias = [
+            { id: "med_com", nome: "Med e com", carga: 80, faltasHoras: 20 },
+            { id: "med_legal", nome: "Med legal", carga: 60, faltasHoras: 15 },
+            { id: "pesquisa", nome: "Pesquisa", carga: 60, faltasHoras: 15 },
+            { id: "projeto", nome: "Projeto", carga: 60, faltasHoras: 15 },
+            { id: "saude_crianca", nome: "Saúde criança e adolescente", carga: 80, faltasHoras: 20 },
+            { id: "saude_mulher", nome: "Saúde da mulher", carga: 80, faltasHoras: 20 },
+            { id: "sai", nome: "SAI", carga: 220, faltasHoras: 55 }
+        ];
+
+        // Carregar faltas guardadas no LocalStorage ou iniciar um objeto vazio
+        let faltasRegistadas = JSON.parse(localStorage.getItem('registoFaltas')) || {};
+
+        const tbody = document.getElementById('tabela-materias');
+
+        function renderizarTabela() {
+            tbody.innerHTML = '';
+            
+            materias.forEach((materia) => {
+                // Cálculo: transforma as horas de falta permitidas em aulas de 50 minutos
+                const limiteAulas = (materia.faltasHoras * 60) / 50;
+                
+                // Recupera o valor guardado ou define como 0 se não existir
+                const faltasAtuais = faltasRegistadas[materia.id] || 0;
+                const aulasRestantes = limiteAulas - faltasAtuais;
+                
+                // Define a cor do texto consoante o risco
+                let classeEstado = 'safe';
+                if (aulasRestantes <= 3) classeEstado = 'danger';
+                else if (aulasRestantes <= 6) classeEstado = 'warning';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${materia.nome}</strong></td>
+                    <td>${materia.carga}h</td>
+                    <td>${materia.faltasHoras}h</td>
+                    <td>${limiteAulas}</td>
+                    <td>
+                        <input type="number" min="0" max="${limiteAulas}" value="${faltasAtuais}" 
+                               id="input-${materia.id}" 
+                               onchange="atualizarFaltas('${materia.id}', ${limiteAulas})">
+                    </td>
+                    <td id="restante-${materia.id}" class="${classeEstado}">${aulasRestantes} aulas</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Função chamada sempre que alteras o valor no input
+        function atualizarFaltas(materiaId, limiteAulas) {
+            const input = document.getElementById(`input-${materiaId}`);
+            let novasFaltas = parseInt(input.value) || 0;
+            
+            // Impede que o valor seja negativo
+            if (novasFaltas < 0) {
+                novasFaltas = 0;
+                input.value = 0;
+            }
+
+            // Atualiza o objeto na memória
+            faltasRegistadas[materiaId] = novasFaltas;
+            
+            // Guarda o objeto atualizado no LocalStorage do browser
+            localStorage.setItem('registoFaltas', JSON.stringify(faltasRegistadas));
+
+            // Atualiza visualmente o campo de aulas restantes
+            const restante = limiteAulas - novasFaltas;
+            const tdRestante = document.getElementById(`restante-${materiaId}`);
+            tdRestante.innerText = `${restante} aulas`;
+            
+            // Atualiza as cores de aviso
+            tdRestante.className = '';
+            if (restante <= 3) {
+                tdRestante.classList.add('danger');
+            } else if (restante <= 6) {
+                tdRestante.classList.add('warning');
+            } else {
+                tdRestante.classList.add('safe');
+            }
+        }
+
+        // Inicia a tabela assim que a página carrega
+        renderizarTabela();
+    </script>
+</body>
+</html>
